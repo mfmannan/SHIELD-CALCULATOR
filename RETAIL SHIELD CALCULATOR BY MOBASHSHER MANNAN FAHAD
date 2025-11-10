@@ -1,0 +1,1191 @@
+// A simple service worker for caching the app files for offline use.
+
+const CACHE_NAME = 'retail-shield-cache-v1';
+// These are the files the app needs to work offline.
+const urlsToCache = [
+  'RETAIL SHIELD CALCULATOR BY MOBASHSHER MANNAN FAHAD.HTML',
+  'manifest.json',
+  'sw.js'
+  // Note: We are not caching the placeholder icons.
+  // In a real app, you would host your own icons (e.g., 'icon-192.png') and add them here.
+];
+
+// 1. Install Event: Cache the app shell
+self.addEventListener('install', event => {
+  console.log('Service Worker: Installing...');
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => {
+        console.log('Service Worker: Caching app shell');
+        return cache.addAll(urlsToCache);
+      })
+      .then(() => {
+        console.log('Service Worker: Install complete');
+        return self.skipWaiting(); // Activate immediately
+      })
+  );
+});
+
+// 2. Activate Event: Clean up old caches
+self.addEventListener('activate', event => {
+  console.log('Service Worker: Activating...');
+  const cacheWhitelist = [CACHE_NAME];
+  event.waitUntil(
+    caches.keys().then(cacheNames => {
+      return Promise.all(
+        cacheNames.map(cacheName => {
+          if (cacheWhitelist.indexOf(cacheName) === -1) {
+            console.log('Service Worker: Deleting old cache:', cacheName);
+            return caches.delete(cacheName);
+          }
+        })
+      );
+    })
+    .then(() => self.clients.claim()) // Take control of all open pages
+  );
+});
+
+// 3. Fetch Event: Serve from cache first, then network
+self.addEventListener('fetch', event => {
+  // We only want to cache GET requests
+  if (event.request.method !== 'GET') {
+    return;
+  }
+  
+  event.respondWith(
+    caches.match(event.request)
+      .then(response => {
+        if (response) {
+          // Found in cache, return it
+          return response;
+        }
+        
+        // Not in cache, fetch from network
+        return fetch(event.request).then(
+          networkResponse => {
+            // Check if we received a valid response
+            if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
+              return networkResponse;
+            }
+
+            // IMPORTANT: Clone the response. A response is a stream
+            // and because we want the browser to consume the response
+            // as well as the cache consuming the response, we need
+            // to clone it so we have two streams.
+            const responseToCache = networkResponse.clone();
+
+            caches.open(CACHE_NAME)
+              .then(cache => {
+                // We don't cache everything, just the core files.
+                // But for this simple app, caching all basic requests is fine.
+                cache.put(event.request, responseToCache);
+              });
+
+            return networkResponse;
+          }
+        ).catch(error => {
+          console.error('Service Worker: Fetch failed', error);
+          // If the fetch fails (e.g., offline) and it's not in the cache,
+          // you could return a fallback offline page here if you had one.
+        });
+      })
+  );
+});
+{
+  "short_name": "Retail Shield",
+  "name": "Retail Loan Shield Premium Calculator",
+  "description": "A calculator for Retail Loan Shield Premium developed by Mobashsher Mannan Fahad",
+  "start_url": "RETAIL SHIELD CALCULATOR BY MOBASHSHER MANNAN FAHAD.HTML",
+  "display": "standalone",
+  "background_color": "#f4f4f4",
+  "theme_color": "#007bff",
+  "icons": [
+    {
+      "src": "https://placehold.co/192x192/007bff/ffffff?text=RSC",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://placehold.co/512x512/007bff/ffffff?text=RSC",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ]
+}
+<!RETAIL SHIELD CALCULATOR BY MOBASHSHER MANNAN FAHAD html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retail Loan Shield Premium Calculator</title>
+
+    <!-- === PWA (Installable App) Additions === -->
+    <!-- This sets the color of the browser bar on mobile -->
+    <meta name="theme-color" content="#007bff">
+    
+    <!-- This file tells the device how to treat your site as an app (name, icon, etc.) -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- This registers the service worker, which enables offline use -->
+    <script>
+        // Service Workers make the app work offline.
+        // They require a secure (https) or localhost environment to run.
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+          navigator.serviceWorker.register('sw.js').catch(err => {
+            console.error('Service worker registration failed:', err);
+          });
+        }
+    </script>
+    <!-- ======================================= -->
+
+    <style>
+        :root {
+            --personal-bg: #e6f7ff; /* Light Blue */
+            --auto-bg: #fff0e6; /* Light Orange */
+            --home-bg: #e6ffe6; /* Light Green */
+            --header-footer-color: #333;
+            --button-color: #007bff;
+            --button-hover-color: #0056b3;
+            --accent-color: #28a745;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            background-color: white;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+
+        header, footer {
+            width: 100%;
+            text-align: center;
+            padding: 10px 0;
+            font-size: 0.8em;
+            color: var(--header-footer-color);
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: var(--header-footer-color);
+        }
+
+        /* Home Page Styles */
+        #home-page {
+            text-align: center;
+        }
+
+        .loan-type-buttons {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+
+        .loan-btn {
+            background-color: var(--button-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: background-color 0.3s;
+            flex: 1 1 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .loan-btn:hover {
+            background-color: var(--button-hover-color);
+        }
+
+        .loan-btn span {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        /* Calculation Page Styles */
+        .calc-page {
+            min-height: 500px;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .personal-bg { background-color: var(--personal-bg); }
+        .auto-bg { background-color: var(--auto-bg); }
+        .home-bg { background-color: var(--home-bg); }
+
+        .form-group {
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #fff;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input[type="number"], input[type="text"], select {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        
+        /* Custom Date Input Styling */
+        .date-input-group {
+            display: flex;
+            gap: 5px;
+        }
+        .date-input-group input {
+            text-align: center;
+            flex: 1;
+            max-width: 80px;
+        }
+
+        .slider-group {
+            margin-top: 10px;
+        }
+
+        .slider-group input[type="range"] {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        #calculate-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.3s;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        #calculate-btn:hover {
+            background-color: #1e7e34;
+        }
+
+        .disclaimer-box {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px dashed #dc3545;
+            border-radius: 5px;
+            font-size: 0.9em;
+            color: #dc3545;
+        }
+        
+        .result-box {
+            margin-top: 20px;
+            padding: 15px;
+            border: 2px solid var(--button-color);
+            border-radius: 5px;
+            background-color: #e9f5ff;
+        }
+
+        .result-box h3 {
+            margin-top: 0;
+            color: var(--button-color);
+        }
+
+        .error-message {
+            color: red;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .back-home-btn {
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-bottom: 15px;
+        }
+        
+        .back-home-btn:hover {
+            background-color: #5a6268;
+        }
+        
+        .result-summary p {
+            margin: 5px 0;
+        }
+        
+        .age-error {
+            color: red;
+            font-weight: bold;
+            text-align: center;
+            padding: 15px;
+            border: 2px solid red;
+            border-radius: 5px;
+            margin-top: 15px;
+            background-color: #ffeeee;
+        }
+        
+        /* Loan Amount Display Styling (BDT Numbering) */
+        .bdt-amount {
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
+        /* Checkbox/Radio Styling */
+        .radio-group label, .checkbox-group label {
+            margin-right: 20px;
+            font-weight: normal;
+        }
+
+    </style>
+</head>
+<body>
+
+<header>
+    Developed by Mobashsher Mannan Fahad
+</header>
+
+<div class="container">
+    <div id="home-page">
+        <h2 style="text-align: center;">Retail Loan Shield Premium Calculator</h2>
+        <p style="text-align: center;">Choose a loan type to calculate the premium.</p>
+        <div class="loan-type-buttons">
+            <button class="loan-btn" onclick="selectLoan('Personal')">
+                <span>&#127968;</span> <!-- Emoji for Personal/Home --> Personal Loan
+            </button>
+            <button class="loan-btn" onclick="selectLoan('Auto')">
+                <span>&#128663;</span> <!-- Emoji for Auto --> Auto Loan
+            </button>
+            <button class="loan-btn" onclick="selectLoan('Home')">
+                <span>&#127969;</span> <!-- Emoji for Home --> Home Loan
+            </button>
+        </div>
+    </div>
+
+    <div id="calc-page" class="calc-page" style="display: none;">
+        <button class="back-home-btn" onclick="goToHome()">Go to Home Page</button>
+        <h2 id="calc-page-title"></h2>
+        
+        <div id="calculator-form">
+            
+            <div class="form-group">
+                <label>Customer Age Selection:</label>
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="age-input-method" value="dates" checked onchange="toggleAgeInput()"> Dates (DOB & Enrollment)
+                    </label>
+                    <label>
+                        <input type="radio" name="age-input-method" value="manual" onchange="toggleAgeInput()"> Manual Age
+                    </label>
+                </div>
+                
+                <div id="dates-input">
+                    <label for="dob-dd-mm-yyyy">Date of Birth (DD-MM-YYYY):</label>
+                    <div class="date-input-group">
+                        <input type="text" id="dob-dd" maxlength="2" placeholder="DD" oninput="autoTab(this, 'dob-mm')" required>
+                        <input type="text" id="dob-mm" maxlength="2" placeholder="MM" oninput="autoTab(this, 'dob-yyyy')" required>
+                        <input type="text" id="dob-yyyy" maxlength="4" placeholder="YYYY" oninput="calculateAge()">
+                    </div>
+
+                    <label for="enrollment-dd-mm-yyyy" style="margin-top: 10px;">Shield Enrollment Date (DD-MM-YYYY):</label>
+                    <div class="date-input-group">
+                        <input type="text" id="enrollment-dd" maxlength="2" placeholder="DD" oninput="autoTab(this, 'enrollment-mm')" required>
+                        <input type="text" id="enrollment-mm" maxlength="2" placeholder="MM" oninput="autoTab(this, 'enrollment-yyyy')" required>
+                        <input type="text" id="enrollment-yyyy" maxlength="4" placeholder="YYYY" oninput="calculateAge()">
+                    </div>
+                </div>
+
+                <div id="manual-age-input" style="display: none;">
+                    <label for="manual-age">Age at Enrollment (Years):</label>
+                    <input type="number" id="manual-age" min="21" max="60" oninput="updateTenorSlider()" placeholder="e.g., 35">
+                    <p style="font-size: 0.8em; color: #666; margin-top: 5px;">*Disclaimer: Age may be incorrect if dates option is not selected.</p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="coverage-tenor">Coverage Period (Years): <span id="tenor-display"></span></label>
+                <input type="range" id="coverage-tenor" min="2" max="25" step="1" value="2" oninput="updateTenorDisplay(this.value)" disabled>
+                <p id="age-violation-message" class="age-error" style="display: none;">Customer does not fall under Coverage Age (must be 21-60 at entry).</p>
+                <p id="tenor-violation-message" class="error-message" style="display: none;">Maximum coverage tenor adjusted based on age 65-year limit.</p>
+            </div>
+
+            <div class="form-group">
+                <div class="checkbox-group" style="margin-bottom: 10px;">
+                    <label>
+                        <input type="checkbox" id="pre-existing-loan" onchange="toggleLoanSlider()"> Pre-Existing Loan (Select if coverage amount is below product minimum)
+                    </label>
+                </div>
+                
+                <label for="loan-amount-text">Loan Coverage Amount (in BDT):</label>
+                <input type="text" id="loan-amount-text" oninput="updateSliderAndFormatText(this.value)">
+                
+                <div id="loan-slider-group" class="slider-group">
+                    <label for="loan-amount-slider">Select Loan Coverage:</label>
+                    <input type="range" id="loan-amount-slider" step="1000" oninput="updateTextBox(this.value)">
+                    <p id="slider-display"></p>
+                </div>
+            </div>
+
+            <button id="calculate-btn" onclick="calculatePremium()">Calculate Coverage Premium</button>
+            
+            <div id="result-container" class="result-box" style="display: none;">
+                <h3>Calculation Summary</h3>
+                <div class="result-summary">
+                    <p><strong>Age at Entry:</strong> <span id="summary-age"></span> years</p>
+                    <p><strong>Coverage Period:</strong> <span id="summary-tenor"></span> years</p>
+                    <p><strong>Age at Maturity:</strong> <span id="summary-maturity-age"></span> years</p>
+                    <p><strong>Loan Coverage Amount:</strong> <span id="summary-loan-amount" class="bdt-amount"></span></p>
+                    <p><strong>Rate per BDT 1,000:</strong> <span id="summary-rate"></span></p>
+                    <p><strong>Pre-Existing Loan Selected:</strong> <span id="summary-pre-existing"></span></p>
+                    <hr>
+                    <p><strong>The estimated single premium is:</strong> <span id="final-premium" class="bdt-amount" style="font-size: 1.5em;"></span></p>
+                </div>
+            </div>
+            
+            <div class="disclaimer-box">
+                <p><strong>Disclaimer:</strong></p>
+                <ul>
+                    <li>The premium shown is an estimated basic.</li>
+                    <li>Health and lifestyle factors may affect the premium.</li>
+                    <li>The final premium is subject to insurance underwriters' approval.</li>
+                </ul>
+            </div>
+            
+        </div>
+        
+        <button class="back-home-btn" onclick="goToHome()" style="margin-top: 15px; width: 100%;">Go to Home Page</button>
+    </div>
+</div>
+
+<footer>
+    Developed by Mobashsher Mannan Fahad
+</footer>
+
+<script>
+    let currentLoanType = '';
+    
+    // --- UPDATED PREMIUM RATE TABLE (from CSV) ---
+    // Age Index: 21 (0) to 60 (39)
+    // Tenor Index: 2 (0) to 25 (23)
+    const PREMIUM_RATES = [
+        // Age 21
+        [2.436, 3.6, 4.764, 5.928, 7.092, 8.244, 9.396, 10.536, 11.676, 12.816, 13.944, 15.084, 16.212, 17.34, 18.48, 19.62, 20.784, 21.96, 23.172, 24.408, 25.692, 27.024, 28.428, 29.88],
+        // Age 22
+        [2.436, 3.6, 4.764, 5.928, 7.092, 8.244, 9.396, 10.536, 11.676, 12.816, 13.944, 15.084, 16.212, 17.34, 18.48, 19.62, 20.784, 21.96, 23.172, 24.408, 25.692, 27.024, 28.428, 29.88],
+        // Age 23
+        [2.436, 3.6, 4.764, 5.928, 7.092, 8.244, 9.396, 10.536, 11.676, 12.816, 13.944, 15.084, 16.212, 17.34, 18.48, 19.62, 20.784, 21.96, 23.172, 24.408, 25.692, 27.024, 28.428, 29.88],
+        // Age 24
+        [2.436, 3.6, 4.764, 5.928, 7.092, 8.244, 9.396, 10.536, 11.676, 12.816, 13.944, 15.084, 16.212, 17.34, 18.48, 19.62, 20.784, 21.96, 23.172, 24.408, 25.692, 27.024, 28.428, 29.88],
+        // Age 25
+        [2.436, 3.6, 4.764, 5.928, 7.092, 8.244, 9.396, 10.536, 11.676, 12.816, 13.944, 15.084, 16.212, 17.34, 18.48, 19.62, 20.784, 21.96, 23.172, 24.408, 25.692, 27.024, 28.428, 29.88],
+        // Age 26
+        [2.508, 3.72, 4.944, 6.168, 7.404, 8.64, 9.9, 11.172, 12.468, 13.776, 15.132, 16.524, 17.964, 19.464, 21.036, 22.692, 24.432, 26.28, 28.236, 30.312, 32.532, 34.896, 37.416, 40.092],
+        // Age 27
+        [2.508, 3.72, 4.944, 6.168, 7.404, 8.64, 9.9, 11.172, 12.468, 13.776, 15.132, 16.524, 17.964, 19.464, 21.036, 22.692, 24.432, 26.28, 28.236, 30.312, 32.532, 34.896, 37.416, 40.092],
+        // Age 28
+        [2.508, 3.72, 4.944, 6.168, 7.404, 8.64, 9.9, 11.172, 12.468, 13.776, 15.132, 16.524, 17.964, 19.464, 21.036, 22.692, 24.432, 26.28, 28.236, 30.312, 32.532, 34.896, 37.416, 40.092],
+        // Age 29
+        [2.508, 3.72, 4.944, 6.168, 7.404, 8.64, 9.9, 11.172, 12.468, 13.776, 15.132, 16.524, 17.964, 19.464, 21.036, 22.692, 24.432, 26.28, 28.236, 30.312, 32.532, 34.896, 37.416, 40.092],
+        // Age 30
+        [2.508, 3.72, 4.944, 6.168, 7.404, 8.64, 9.9, 11.172, 12.468, 13.776, 15.132, 16.524, 17.964, 19.464, 21.036, 22.692, 24.432, 26.28, 28.236, 30.312, 32.532, 34.896, 37.416, 40.092],
+        // Age 31
+        [2.736, 4.092, 5.472, 6.9, 8.364, 9.888, 11.484, 13.152, 14.904, 16.764, 18.732, 20.832, 23.064, 25.464, 28.02, 30.756, 33.696, 36.828, 40.176, 43.752, 47.544, 51.588, 55.86, 60.384],
+        // Age 32
+        [2.736, 4.092, 5.472, 6.9, 8.364, 9.888, 11.484, 13.152, 14.904, 16.764, 18.732, 20.832, 23.064, 25.464, 28.02, 30.756, 33.696, 36.828, 40.176, 43.752, 47.544, 51.588, 55.86, 60.384],
+        // Age 33
+        [2.736, 4.092, 5.472, 6.9, 8.364, 9.888, 11.484, 13.152, 14.904, 16.764, 18.732, 20.832, 23.064, 25.464, 28.02, 30.756, 33.696, 36.828, 40.176, 43.752, 47.544, 51.588, 55.86, 60.384],
+        // Age 34
+        [2.736, 4.092, 5.472, 6.9, 8.364, 9.888, 11.484, 13.152, 14.904, 16.764, 18.732, 20.832, 23.064, 25.464, 28.02, 30.756, 33.696, 36.828, 40.176, 43.752, 47.544, 51.588, 55.86, 60.384],
+        // Age 35
+        [2.736, 4.092, 5.472, 6.9, 8.364, 9.888, 11.484, 13.152, 14.904, 16.764, 18.732, 20.832, 23.064, 25.464, 28.02, 30.756, 33.696, 36.828, 40.176, 43.752, 47.544, 51.588, 55.86, 60.384],
+        // Age 36
+        [3.54, 5.376, 7.32, 9.396, 11.604, 13.968, 16.512, 19.248, 22.188, 25.356, 28.752, 32.4, 36.312, 40.5, 44.976, 49.74, 54.816, 60.192, 65.904, 71.916, 78.276, 84.936, 91.944, 99.276],
+        // Age 37
+        [3.54, 5.376, 7.32, 9.396, 11.604, 13.968, 16.512, 19.248, 22.188, 25.356, 28.752, 32.4, 36.312, 40.5, 44.976, 49.74, 54.816, 60.192, 65.904, 71.916, 78.276, 84.936, 91.944, 99.276],
+        // Age 38
+        [3.54, 5.376, 7.32, 9.396, 11.604, 13.968, 16.512, 19.248, 22.188, 25.356, 28.752, 32.4, 36.312, 40.5, 44.976, 49.74, 54.816, 60.192, 65.904, 71.916, 78.276, 84.936, 91.944, 99.276],
+        // Age 39
+        [3.54, 5.376, 7.32, 9.396, 11.604, 13.968, 16.512, 19.248, 22.188, 25.356, 28.752, 32.4, 36.312, 40.5, 44.976, 49.74, 54.816, 60.192, 65.904, 71.916, 78.276, 84.936, 91.944, 99.276],
+        // Age 40
+        [3.54, 5.376, 7.32, 9.396, 11.604, 13.968, 16.512, 19.248, 22.188, 25.356, 28.752, 32.4, 36.312, 40.5, 44.976, 49.74, 54.816, 60.192, 65.904, 71.916, 78.276, 84.936, 91.944, 99.276],
+        // Age 41
+        [5.82, 8.928, 12.3, 15.924, 19.848, 24.072, 28.62, 33.504, 38.736, 44.328, 50.304, 56.664, 63.408, 70.56, 78.132, 86.112, 94.5, 103.308, 112.548, 122.184, 132.228, 142.668, 153.432],
+        // Age 42
+        [5.82, 8.928, 12.3, 15.924, 19.848, 24.072, 28.62, 33.504, 38.736, 44.328, 50.304, 56.664, 63.408, 70.56, 78.132, 86.112, 94.5, 103.308, 112.548, 122.184, 132.228, 142.668],
+        // Age 43
+        [5.82, 8.928, 12.3, 15.924, 19.848, 24.072, 28.62, 33.504, 38.736, 44.328, 50.304, 56.664, 63.408, 70.56, 78.132, 86.112, 94.5, 103.308, 112.548, 122.184, 132.228],
+        // Age 44
+        [5.82, 8.928, 12.3, 15.924, 19.848, 24.072, 28.62, 33.504, 38.736, 44.328, 50.304, 56.664, 63.408, 70.56, 78.132, 86.112, 94.5, 103.308, 112.548, 122.184],
+        // Age 45
+        [5.82, 8.928, 12.3, 15.924, 19.848, 24.072, 28.62, 33.504, 38.736, 44.328, 50.304, 56.664, 63.408, 70.56, 78.132, 86.112, 94.5, 103.308, 112.548],
+        // Age 46
+        [10.584, 16.236, 22.308, 28.812, 35.784, 43.212, 51.132, 59.556, 68.496, 77.94, 87.912, 98.424, 109.452, 121.02, 133.116, 145.728, 158.856, 172.38],
+        // Age 47
+        [10.584, 16.236, 22.308, 28.812, 35.784, 43.212, 51.132, 59.556, 68.496, 77.94, 87.912, 98.424, 109.452, 121.02, 133.116, 145.728, 158.856],
+        // Age 48
+        [10.584, 16.236, 22.308, 28.812, 35.784, 43.212, 51.132, 59.556, 68.496, 77.94, 87.912, 98.424, 109.452, 121.02, 133.116, 145.728],
+        // Age 49
+        [10.584, 16.236, 22.308, 28.812, 35.784, 43.212, 51.132, 59.556, 68.496, 77.94, 87.912, 98.424, 109.452, 121.02, 133.116],
+        // Age 50
+        [10.584, 16.236, 22.308, 28.812, 35.784, 43.212, 51.132, 59.556, 68.496, 77.94, 87.912, 98.424, 109.452, 121.02],
+        // Age 51
+        [18.66, 28.476, 38.916, 50.004, 61.74, 74.148, 87.228, 100.992, 115.416, 130.536, 146.328, 162.78, 179.736],
+        // Age 52
+        [18.66, 28.476, 38.916, 50.004, 61.74, 74.148, 87.228, 100.992, 115.416, 130.536, 146.328, 162.78],
+        // Age 53
+        [18.66, 28.476, 38.916, 50.004, 61.74, 74.148, 87.228, 100.992, 115.416, 130.536, 146.328],
+        // Age 54
+        [18.66, 28.476, 38.916, 50.004, 61.74, 74.148, 87.228, 100.992, 115.416, 130.536],
+        // Age 55
+        [18.66, 28.476, 38.916, 50.004, 61.74, 74.148, 87.228, 100.992, 115.416],
+        // Age 56
+        [31.356, 47.616, 64.764, 82.788, 101.688, 121.464, 142.116, 163.38],
+        // Age 57
+        [31.356, 47.616, 64.764, 82.788, 101.688, 121.464, 142.116],
+        // Age 58
+        [31.356, 47.616, 64.764, 82.788, 101.688, 121.464],
+        // Age 59
+        [31.356, 47.616, 64.764, 82.788, 101.688],
+        // Age 60
+        [31.356, 47.616, 64.764, 82.788],
+    ];
+    
+    // Loan Configuration
+    const LOAN_CONFIG = {
+        'Personal': {
+            minAge: 21, maxAge: 60, maxMaturity: 65,
+            minTenor: 2, maxTenor: 5,
+            minCoverage: 50000, maxCoverage: 2000000,
+            colorClass: 'personal-bg'
+        },
+        'Auto': {
+            minAge: 21, maxAge: 60, maxMaturity: 65,
+            minTenor: 2, maxTenor: 6,
+            minCoverage: 400000, maxCoverage: 6000000,
+            colorClass: 'auto-bg'
+        },
+        'Home': {
+            minAge: 21, maxAge: 60, maxMaturity: 65,
+            minTenor: 2, maxTenor: 25,
+            minCoverage: 500000, maxCoverage: 20000000,
+            colorClass: 'home-bg'
+        }
+    };
+    
+    // --- Utility Functions ---
+
+    /**
+     * Parses a date string (DD-MM-YYYY) into a Date object.
+     * @param {string} dateString - The date string.
+     * @returns {Date | null} The parsed Date object or null if invalid.
+     */
+    function parseDate(dd, mm, yyyy) {
+        if (!dd || !mm || !yyyy) return null;
+        // Use ISO format YYYY-MM-DD for reliable Date parsing
+        const dateString = `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+        const date = new Date(dateString);
+        // Basic check for validity (e.g., prevents 31-02-2025)
+        if (date.getFullYear() != parseInt(yyyy) || date.getMonth() + 1 != parseInt(mm) || date.getDate() != parseInt(dd)) {
+            return null;
+        }
+        return date;
+    }
+    
+    /**
+     * Calculates age based on the provided logic.
+     * @param {Date} dob - Date of Birth.
+     * @param {Date} enrollmentDate - Shield Enrollment Date.
+     * @returns {number | null} Calculated age in years, or null if dates are invalid.
+     */
+    function calculateAgeLogic(dob, enrollmentDate) {
+        if (!dob || !enrollmentDate || enrollmentDate < dob) {
+            return null; // Invalid dates
+        }
+
+        let age = enrollmentDate.getFullYear() - dob.getFullYear();
+        const monthDifference = enrollmentDate.getMonth() - dob.getMonth();
+        const dayDifference = enrollmentDate.getDate() - dob.getDate();
+
+        // Check if a birthday has passed (or will pass within 6 months)
+        if (monthDifference < 0 || (monthDifference === 0 && dayDifference < 0)) {
+            age--; // Birthday hasn't passed this year
+        }
+
+        // Apply 6-month rounding rule (age is considered next year's if >= 6 months)
+        const ageInMonths = (enrollmentDate.getFullYear() - dob.getFullYear()) * 12 + monthDifference;
+        const dobDay = dob.getDate();
+        const enrollmentDay = enrollmentDate.getDate();
+        
+        let ageFloor = age;
+        let monthsRemaining = monthDifference;
+        
+        if (monthDifference < 0 || (monthDifference === 0 && dayDifference < 0)) {
+            monthsRemaining = 12 + monthDifference;
+        }
+
+        if (monthsRemaining >= 6) {
+            ageFloor++;
+        } else if (monthsRemaining === 5 && enrollmentDay >= dobDay) {
+            // Edge case: 24y 5m and enrollment day is later/same as DOB day
+            ageFloor++;
+        }
+
+        return ageFloor;
+    }
+
+    /**
+     * Formats a number to Bangladeshi Lakh/Crore format.
+     * e.g., 5000000 -> 50,00,000
+     * @param {number|string} amount - The amount to format.
+     * @returns {string} The formatted string.
+     */
+    function formatBDT(amount) {
+        if (amount === '' || amount === null || isNaN(parseFloat(amount))) return '';
+        
+        // Convert to string and handle decimals
+        const num = parseFloat(amount).toFixed(2);
+        const parts = num.split('.');
+        let integerPart = parts[0];
+        const decimalPart = parts.length > 1 ? '.' + parts[1] : '';
+
+        if (integerPart.length <= 3) {
+            // Standard thousands for up to 999
+            return integerPart + decimalPart;
+        }
+
+        // Separate last three digits (thousands part)
+        let lastThree = integerPart.substring(integerPart.length - 3);
+        let otherNumbers = integerPart.substring(0, integerPart.length - 3);
+
+        if (otherNumbers !== '') {
+            // Add commas for lakh/crore
+            lastThree = ',' + lastThree;
+            integerPart = otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + lastThree;
+        } else {
+            integerPart = lastThree;
+        }
+
+        return integerPart + decimalPart;
+    }
+    
+    /**
+     * Removes BDT formatting (commas) from a string.
+     * @param {string} formattedAmount - The formatted BDT string.
+     * @returns {number} The raw number.
+     */
+    function unformatBDT(formattedAmount) {
+        if (typeof formattedAmount !== 'string') return 0;
+        const unformatted = formattedAmount.replace(/,/g, '');
+        return parseFloat(unformatted) || 0;
+    }
+    
+    // --- Date/Age Input Logic ---
+    
+    /**
+     * Auto-tabs to the next date input field.
+     */
+    function autoTab(currentField, nextFieldId) {
+        const value = currentField.value;
+        const maxLength = currentField.maxLength;
+        
+        if (value.length >= maxLength) {
+            document.getElementById(nextFieldId)?.focus();
+        }
+        
+        // Ensure only digits or a separator are entered (for pasting)
+        currentField.value = value.replace(/[^0-9\-\/]/g, '').slice(0, maxLength);
+        
+        // Trigger calculation on the last field completion
+        if (currentField.id.includes('yyyy')) {
+            calculateAge();
+        }
+    }
+    
+    /**
+     * Toggles between dates input and manual age input.
+     */
+    function toggleAgeInput() {
+        const method = document.querySelector('input[name="age-input-method"]:checked').value;
+        document.getElementById('dates-input').style.display = method === 'dates' ? 'block' : 'none';
+        document.getElementById('manual-age-input').style.display = method === 'manual' ? 'block' : 'none';
+        
+        // Hide/Show enrollment date inputs if manual age is selected
+        // This line seems to be reversed in the original, fixing it:
+        // document.getElementById('enrollment-dd').parentElement.style.display = method === 'dates' ? 'flex' : 'none';
+        
+        // Correcting the logic for the enrollment date label
+        const enrollmentLabel = document.querySelector('label[for="enrollment-dd-mm-yyyy"]');
+        if (enrollmentLabel) {
+            enrollmentLabel.style.display = method === 'dates' ? 'block' : 'none';
+        }
+        const enrollmentGroup = document.getElementById('enrollment-dd')?.parentElement;
+         if (enrollmentGroup) {
+            enrollmentGroup.style.display = method === 'dates' ? 'flex' : 'none';
+        }
+
+        
+        // Reset and trigger update
+        currentAge = null;
+        updateTenorSlider();
+        document.getElementById('result-container').style.display = 'none';
+    }
+
+    let currentAge = null;
+    let enrollmentDateObj = null;
+
+    /**
+     * Calculates age from dates and updates the tenor slider dynamically.
+     */
+    function calculateAge() {
+        const dobDD = document.getElementById('dob-dd').value.replace(/[^0-9]/g, '').slice(0, 2);
+        const dobMM = document.getElementById('dob-mm').value.replace(/[^0-9]/g, '').slice(0, 2);
+        const dobYYYY = document.getElementById('dob-yyyy').value.replace(/[^0-9]/g, '').slice(0, 4);
+
+        const enrollDD = document.getElementById('enrollment-dd').value.replace(/[^0-9]/g, '').slice(0, 2);
+        const enrollMM = document.getElementById('enrollment-mm').value.replace(/[^0-9]/g, '').slice(0, 2);
+        const enrollYYYY = document.getElementById('enrollment-yyyy').value.replace(/[^0-9]/g, '').slice(0, 4);
+        
+        const dob = parseDate(dobDD, dobMM, dobYYYY);
+        const enrollmentDate = parseDate(enrollDD, enrollMM, enrollYYYY);
+        enrollmentDateObj = enrollmentDate; // Store for later use
+
+        let calculatedAge = null;
+        if (dob && enrollmentDate) {
+            calculatedAge = calculateAgeLogic(dob, enrollmentDate);
+        }
+
+        const config = LOAN_CONFIG[currentLoanType];
+        
+        if (calculatedAge !== null) {
+            currentAge = calculatedAge;
+            if (currentAge < config.minAge || currentAge > config.maxAge) {
+                // Age at entry violation
+                document.getElementById('age-violation-message').style.display = 'block';
+                document.getElementById('coverage-tenor').disabled = true;
+                currentAge = null; // Invalidate age for premium calculation
+            } else {
+                document.getElementById('age-violation-message').style.display = 'none';
+                document.getElementById('coverage-tenor').disabled = false;
+                updateTenorSlider();
+            }
+        } else {
+             // Invalid date input, reset
+            currentAge = null;
+            document.getElementById('age-violation-message').style.display = 'none';
+            document.getElementById('coverage-tenor').disabled = true;
+            updateTenorSlider();
+        }
+        
+        document.getElementById('result-container').style.display = 'none';
+    }
+
+    /**
+     * Updates the tenor slider's max value dynamically based on age and loan rules.
+     */
+    function updateTenorSlider() {
+        // --- FIX ---
+        // Add a guard clause to prevent running if no loan type is selected
+        if (!currentLoanType) return; 
+
+        const config = LOAN_CONFIG[currentLoanType];
+        const tenorSlider = document.getElementById('coverage-tenor');
+        
+        // Determine age from dates or manual input
+        let age = null;
+        const method = document.querySelector('input[name="age-input-method"]:checked').value;
+
+        if (method === 'dates' && currentAge !== null) {
+            age = currentAge;
+        } else if (method === 'manual') {
+            age = parseInt(document.getElementById('manual-age').value);
+            // Manually entered age must still be within product entry range
+            if (isNaN(age) || age < config.minAge || age > config.maxAge) {
+                age = null;
+            }
+        }
+        
+        if (age === null) {
+            tenorSlider.disabled = true;
+            tenorSlider.max = config.maxTenor;
+            updateTenorDisplay(tenorSlider.value);
+            document.getElementById('age-violation-message').style.display = 'none'; // Will be handled by isInputValid()
+            document.getElementById('tenor-violation-message').style.display = 'none';
+            return;
+        }
+        
+        // Check entry age violation (for manual input)
+        if (age < config.minAge || age > config.maxAge) {
+             document.getElementById('age-violation-message').style.display = 'block';
+             tenorSlider.disabled = true;
+             return;
+        } else {
+             document.getElementById('age-violation-message').style.display = 'none';
+             tenorSlider.disabled = false;
+        }
+
+
+        // Calculate maximum allowed tenor based on maxMaturity (65)
+        const maxAllowedTenor = config.maxMaturity - age;
+        
+        // The final max tenor is the lesser of the product max and the age-based limit
+        let dynamicMaxTenor = Math.min(config.maxTenor, maxAllowedTenor);
+        
+        // Ensure minimum tenor is respected
+        dynamicMaxTenor = Math.max(config.minTenor, dynamicMaxTenor);
+        
+        tenorSlider.max = dynamicMaxTenor;
+        tenorSlider.min = config.minTenor;
+        
+        // Reset slider value if it exceeds the new max
+        if (parseInt(tenorSlider.value) > dynamicMaxTenor) {
+            tenorSlider.value = dynamicMaxTenor;
+        }
+        
+        // Show violation message if the max tenor was reduced due to age
+        if (dynamicMaxTenor < config.maxTenor) {
+            document.getElementById('tenor-violation-message').style.display = 'block';
+        } else {
+            document.getElementById('tenor-violation-message').style.display = 'none';
+        }
+
+        updateTenorDisplay(tenorSlider.value);
+        document.getElementById('result-container').style.display = 'none';
+    }
+
+    /**
+     * Updates the display for the coverage tenor slider.
+     */
+    function updateTenorDisplay(value) {
+        document.getElementById('tenor-display').textContent = value + ' years';
+    }
+
+    // --- Loan Amount Logic ---
+
+    /**
+     * Toggles visibility of the loan amount slider based on the Pre-Existing Loan checkbox.
+     */
+    function toggleLoanSlider() {
+        const isPreExisting = document.getElementById('pre-existing-loan').checked;
+        document.getElementById('loan-slider-group').style.display = isPreExisting ? 'none' : 'block';
+        document.getElementById('result-container').style.display = 'none';
+    }
+    
+    /**
+     * Updates the text box with the formatted slider value.
+     */
+    function updateTextBox(sliderValue) {
+        const formatted = formatBDT(sliderValue);
+        document.getElementById('loan-amount-text').value = formatted;
+        document.getElementById('slider-display').textContent = formatted + ' BDT';
+        document.getElementById('result-container').style.display = 'none';
+    }
+    
+    /**
+     * Updates the slider and formats the text box input.
+     */
+    function updateSliderAndFormatText(textValue) {
+        let rawAmount = unformatBDT(textValue);
+        const config = LOAN_CONFIG[currentLoanType];
+        const slider = document.getElementById('loan-amount-slider');
+        
+        // Enforce max decimal places (2)
+        const parts = textValue.split(/[\.\,\-]/); // Split by common delimiters
+        if (parts.length > 1) {
+            // Reconstruct the value ensuring only 2 decimals are kept, then unformat
+            const numStr = textValue.replace(/[^0-9\.]/g, '');
+            const floatValue = parseFloat(numStr);
+            if (!isNaN(floatValue)) {
+                rawAmount = floatValue;
+            }
+        }
+        
+        // Update slider only if it's visible and within product range
+        if (document.getElementById('loan-slider-group').style.display !== 'none') {
+            let sliderValue = rawAmount;
+            
+            // Limit slider to product max/min
+            if (rawAmount > config.maxCoverage) {
+                sliderValue = config.maxCoverage;
+            } else if (rawAmount < config.minCoverage && rawAmount !== 0) {
+                 // For slider, always snap to min/max unless it's 0 (temp state)
+                sliderValue = config.minCoverage;
+            }
+            
+            // Update slider position
+            slider.value = sliderValue;
+            document.getElementById('slider-display').textContent = formatBDT(sliderValue) + ' BDT';
+        }
+
+        // Format the textbox value with BDT commas (up to 2 decimal places)
+        // This is complex for typing, so we will only format on blur for better UX
+        // For now, format it directly to show BDT style on input
+        // Re-format the text field (this may cause cursor jump, but meets the requirement)
+        const formatted = formatBDT(rawAmount.toFixed(2));
+        if (document.activeElement.id === 'loan-amount-text') {
+            // Keep the raw input while typing, but format on blur
+            // Temporarily skip formatting during active typing to prevent cursor issues
+        } else {
+            document.getElementById('loan-amount-text').value = formatted;
+        }
+
+        document.getElementById('result-container').style.display = 'none';
+    }
+    
+    // Format on blur event for better typing experience
+    document.getElementById('loan-amount-text').addEventListener('blur', function() {
+        const rawAmount = unformatBDT(this.value);
+        this.value = formatBDT(rawAmount.toFixed(2));
+        
+        const slider = document.getElementById('loan-amount-slider');
+        const config = LOAN_CONFIG[currentLoanType];
+
+        if (document.getElementById('loan-slider-group').style.display !== 'none') {
+            let sliderValue = rawAmount;
+            if (rawAmount > config.maxCoverage) {
+                sliderValue = config.maxCoverage;
+            } else if (rawAmount < config.minCoverage && rawAmount !== 0) {
+                 sliderValue = config.minCoverage;
+            }
+            slider.value = sliderValue;
+            document.getElementById('slider-display').textContent = formatBDT(sliderValue) + ' BDT';
+        }
+    });
+
+    // --- Page Navigation ---
+
+    /**
+     * Navigates to the calculator page for the selected loan type.
+     * @param {string} loanType - 'Personal', 'Auto', or 'Home'.
+     */
+    function selectLoan(loanType) {
+        currentLoanType = loanType;
+        const config = LOAN_CONFIG[loanType];
+        
+        // 1. Update Page Title and Color
+        document.getElementById('calc-page-title').textContent = `${loanType} Loan Shield Premium Calculator`;
+        document.getElementById('calc-page').className = `calc-page ${config.colorClass}`;
+        
+        // 2. Update Loan Amount Constraints (Slider)
+        const slider = document.getElementById('loan-amount-slider');
+        slider.min = config.minCoverage;
+        slider.max = config.maxCoverage;
+        slider.value = config.minCoverage;
+        
+        // 3. Update Tenor Constraints (Slider)
+        const tenorSlider = document.getElementById('coverage-tenor');
+        tenorSlider.min = config.minTenor;
+        tenorSlider.max = config.maxTenor;
+        tenorSlider.value = config.minTenor;
+        
+        // 4. Reset Inputs and UI
+        document.getElementById('loan-amount-text').value = formatBDT(config.minCoverage.toFixed(2));
+        document.getElementById('tenor-display').textContent = config.minTenor + ' years';
+        document.getElementById('slider-display').textContent = formatBDT(config.minCoverage.toFixed(2)) + ' BDT';
+        document.getElementById('pre-existing-loan').checked = false;
+        toggleLoanSlider(); // Show slider by default
+        
+        document.getElementById('dob-dd').value = '';
+        document.getElementById('dob-mm').value = '';
+        document.getElementById('dob-yyyy').value = '';
+        document.getElementById('enrollment-dd').value = '';
+        document.getElementById('enrollment-mm').value = '';
+        document.getElementById('enrollment-yyyy').value = '';
+        document.getElementById('manual-age').value = '';
+        
+        document.getElementById('dates-input').style.display = 'block';
+        document.getElementById('manual-age-input').style.display = 'none';
+        document.querySelector('input[name="age-input-method"][value="dates"]').checked = true;
+        
+        currentAge = null;
+        tenorSlider.disabled = true;
+        document.getElementById('age-violation-message').style.display = 'none';
+        document.getElementById('tenor-violation-message').style.display = 'none';
+        document.getElementById('result-container').style.display = 'none';
+        
+        // 5. Navigate
+        document.getElementById('home-page').style.display = 'none';
+        document.getElementById('calc-page').style.display = 'block';
+    }
+
+    /**
+     * Navigates back to the home page.
+     */
+    function goToHome() {
+        currentLoanType = '';
+        document.getElementById('home-page').style.display = 'block';
+        document.getElementById('calc-page').style.display = 'none';
+        document.getElementById('result-container').style.display = 'none';
+    }
+
+    // --- Premium Calculation Logic ---
+
+    /**
+     * Validates all required inputs.
+     * @returns {string | null} An error message string or null if valid.
+     */
+    function isInputValid() {
+        const config = LOAN_CONFIG[currentLoanType];
+        const method = document.querySelector('input[name="age-input-method"]:checked').value;
+        const loanAmount = unformatBDT(document.getElementById('loan-amount-text').value);
+        const tenor = parseInt(document.getElementById('coverage-tenor').value);
+        const isPreExisting = document.getElementById('pre-existing-loan').checked;
+        
+        let age = null;
+
+        if (method === 'dates') {
+            const dobDD = document.getElementById('dob-dd').value;
+            const enrollDD = document.getElementById('enrollment-dd').value;
+            if (!dobDD || !enrollDD) return "Please complete both Date of Birth and Shield Enrollment Date.";
+            
+            calculateAge(); // Recalculate age just in case
+            age = currentAge;
+            if (age === null) return "Invalid or incomplete Date inputs.";
+        } else { // manual
+            age = parseInt(document.getElementById('manual-age').value);
+            if (isNaN(age)) return "Please enter a valid Age at Enrollment.";
+        }
+        
+        // Age validation
+        if (age < config.minAge || age > config.maxAge) {
+            return `Customer Age at Entry (${age}) must be between ${config.minAge} and ${config.maxAge} years.`;
+        }
+
+        // Tenor validation (must be enabled and valid)
+        if (document.getElementById('coverage-tenor').disabled || tenor < config.minTenor || tenor > parseInt(document.getElementById('coverage-tenor').max)) {
+             return "Coverage Period (Tenor) is invalid or not selected.";
+        }
+
+        // Loan amount validation
+        if (isNaN(loanAmount) || loanAmount <= 0) {
+            return "Please enter a valid Loan Coverage Amount (must be greater than zero).";
+        }
+        
+        if (!isPreExisting) {
+            if (loanAmount < config.minCoverage) {
+                return `Loan Coverage Amount must be BDT ${formatBDT(config.minCoverage)} or more. Check the 'Pre-Existing Loan' box if your coverage amount is lower.`;
+            }
+            if (loanAmount > config.maxCoverage) {
+                return `Loan Coverage Amount cannot exceed BDT ${formatBDT(config.maxCoverage)}.`;
+            }
+        }
+        
+        // Final age check (if manual age, it's already checked in the form logic, but safer to check here)
+        if (age + tenor > config.maxMaturity) {
+            return `Coverage maturity age (${age + tenor}) exceeds the maximum allowed age of ${config.maxMaturity} years. Please reduce the Coverage Period.`;
+        }
+
+
+        return null; // All valid
+    }
+
+    /**
+     * Calculates and displays the premium.
+     */
+    function calculatePremium() {
+        document.getElementById('result-container').style.display = 'none';
+        
+        const error = isInputValid();
+        if (error) {
+            // Using a custom modal or inline error would be better,
+            // but for now, 'alert' matches the original file's potential behavior.
+            // A non-blocking error message would be a good improvement.
+            console.error("Validation Error:", error);
+            // Let's show the error in a more user-friendly way
+            const errorBox = document.getElementById('age-violation-message');
+            if (errorBox) {
+                errorBox.textContent = error;
+                errorBox.style.display = 'block';
+            } else {
+                alert("Error: " + error); // Fallback
+            }
+            return;
+        }
+
+        // Clear the error message if calculation is successful
+        const errorBox = document.getElementById('age-violation-message');
+        if (errorBox && errorBox.textContent === error) {
+             errorBox.style.display = 'none';
+        }
+
+
+        const config = LOAN_CONFIG[currentLoanType];
+        const method = document.querySelector('input[name="age-input-method"]:checked').value;
+        let age = (method === 'dates' && currentAge !== null) ? currentAge : parseInt(document.getElementById('manual-age').value);
+        
+        const tenor = parseInt(document.getElementById('coverage-tenor').value);
+        const loanAmount = unformatBDT(document.getElementById('loan-amount-text').value);
+        const isPreExisting = document.getElementById('pre-existing-loan').checked;
+
+        // 1. Rate Lookup
+        // Age Index: Age 21 (0) to 60 (39). Index = Age - 21.
+        const ageIndex = age - 21;
+        // Tenor Index: Tenor 2 (0) to 25 (23). Index = Tenor - 2.
+        const tenorIndex = tenor - 2;
+
+        let ratePerMille = 0;
+        
+        // --- BUG FIX APPLIED HERE ---
+        // Check against the length of the specific age's array, not always the first one.
+        if (ageIndex >= 0 && ageIndex < PREMIUM_RATES.length && tenorIndex >= 0 && tenorIndex < PREMIUM_RATES[ageIndex].length) {
+            ratePerMille = PREMIUM_RATES[ageIndex][tenorIndex];
+        } else {
+            // Should not happen if all constraints are properly applied
+            console.error("Error: Could not find a valid premium rate for the selected Age and Tenor.");
+            alert("Error: Could not find a valid premium rate for the selected Age and Tenor.");
+            return;
+        }
+
+        // 2. Premium Calculation
+        // Premium = (Rate / 1,000) * Loan_Amount
+        const premium = (ratePerMille / 1000) * loanAmount;
+        
+        // 3. Update Summary
+        document.getElementById('summary-age').textContent = age;
+        document.getElementById('summary-tenor').textContent = tenor;
+        document.getElementById('summary-maturity-age').textContent = age + tenor;
+        document.getElementById('summary-loan-amount').textContent = formatBDT(loanAmount.toFixed(2));
+        document.getElementById('summary-rate').textContent = ratePerMille.toFixed(3); // Keep exact value from table
+        document.getElementById('summary-pre-existing').textContent = isPreExisting ? 'Yes' : 'No';
+        
+        // 4. Update Final Premium
+        document.getElementById('final-premium').textContent = formatBDT(premium.toFixed(2)); // Round final premium to 2 decimal places
+        
+        // 5. Display Result
+        document.getElementById('result-container').style.display = 'block';
+    }
+    
+    // Initial call to set up the default state for manual age input and slider
+    // Also, ensure loan type-specific logic is ready (though it's disabled)
+    toggleAgeInput();
+    updateTenorSlider();
+    
+</script>
+
+</body>
+</html>
